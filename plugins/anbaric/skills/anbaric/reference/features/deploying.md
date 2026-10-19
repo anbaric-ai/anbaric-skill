@@ -66,12 +66,16 @@ anbaric jobs watch <job-id>     # follow a job as it progresses
   started, which is before the app inside it is listening, so there is a gap
   of the app's boot time in which it does not answer. **Zero-downtime
   deploys**, switched on per app on the Manage apps page for $10/£10 a month,
-  hold the old version until the new one is answering, so the app is served
-  throughout; the switch-over is a few seconds in which a request may reach
-  either version.
-  Jobs are unaffected either way: the old version stops taking steps when it
-  is drained and the new version takes them when it is up. The setting takes
-  effect from the next deploy and is off by default. Anbaric Cloud only.
+  are different all the way through: the old version is not drained for the
+  build, it keeps serving and keeps taking steps while the new one builds and
+  starts; it is retired only once the new one is answering, and keeps
+  answering for a few seconds more while the app's name stops pointing at
+  it, finishing the steps it has in hand before it goes. A request in the
+  switch-over may reach either version; one that reaches an address on its
+  way out is retried on the other.
+  Without the setting, jobs pause from the drain until the new version is up.
+  The setting takes effect from the next deploy and is off by default. Anbaric
+  Cloud only.
 
 ## Updating and tearing down
 
@@ -81,6 +85,28 @@ anbaric app status <name>     # deploy state, liveness, recent logs
 anbaric app tail <name>       # stream runtime logs
 anbaric app tear-down <name>  # stop and remove the app
 ```
+
+## How work reaches a deployed app
+
+The platform queues each step a job is due and pushes it to the app that owns
+the job, at the address the platform itself gave the app when it placed it.
+Nothing in the app chooses or announces that address, and nothing is lost if
+the platform restarts: the route is the deployment.
+
+An app answers each push with what it **accepted** and what it **rejected**.
+It rejects a job for a state machine it no longer has - one removed in an
+update, say - and the platform then takes the job off the queue, kills it and
+marks its status **Cancelled**, with why on the audit trail, rather than
+offering it again for ever.
+
+When a state machine starts it also **registers** itself: its id, the app it
+belongs to and its definition. That registration is what the console's
+**State machines** page, `anbaric state-machines` and the MCP's
+`anbaric_state_machines` show. The platform keeps it, with when the machine
+last registered and a **version** that advances each time the machine's
+definition changes - the same states, actions and transitions registering
+again, after a restart or a redeploy, keep their version. The console shows
+the latest version.
 
 ## Running your own platform
 

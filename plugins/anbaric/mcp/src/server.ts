@@ -4,7 +4,7 @@ import {Server} from "@modelcontextprotocol/sdk/server/index.js";
    sign-in tool tells it the tool list has changed, since a tenant's skills
    only become visible once there is a tenant. */
 const server = new Server(
-    { name: "anbaric", version: "1.27.0" },
+    { name: "anbaric", version: "1.27.1" },
     { capabilities: { tools: { listChanged: true } } },
 );
 

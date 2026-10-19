@@ -16739,7 +16739,7 @@ var Server = class extends Protocol {
 
 // src/server.ts
 var server = new Server(
-  { name: "anbaric", version: "1.27.0" },
+  { name: "anbaric", version: "1.27.1" },
   { capabilities: { tools: { listChanged: true } } }
 );
 
@@ -17087,8 +17087,8 @@ var KeyRequest = class {
 // src/platform/BrowserOpener.ts
 import { spawn as spawn2 } from "node:child_process";
 var openBrowser = (url) => {
-  const command = process.platform === "darwin" ? "open" : process.platform === "win32" ? "start" : "xdg-open";
-  const child = spawn2(command, [url], { stdio: "ignore", detached: true });
+  const [command, args] = process.platform === "darwin" ? ["open", [url]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : ["xdg-open", [url]];
+  const child = spawn2(command, args, { stdio: "ignore", detached: true, windowsHide: true });
   child.on("error", () => {
   });
   child.unref();
