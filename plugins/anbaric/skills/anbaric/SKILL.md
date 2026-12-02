@@ -106,6 +106,13 @@ below). Give every property a `PropertyDefinition` with validation. Put automate
 put human/external pauses behind `Await`s; route with `Transition`s. One app can hold several machines
 (distinct `workflowId`s) — split by domain (`customers`, `invoices`), don't cram everything into one.
 
+**Reading the web, calling a model, or machine learning?** Use Anbaric Extended Services (the
+`anbaric-extended-services` package; apps in Anbaric Cloud only) rather than bringing keys and accounts.
+Call `anbaric_extended_services_guidance` before fetching pages or calling a language model, and
+`anbaric_ml_guidance` before building any score, ranking or classifier (lead scoring, relevance,
+prioritising): it says which model suits the data and has complete examples. An app that infers must run
+on the `ml` instance size; say so, with its price, and move it with `anbaric_app_configure` once agreed.
+
 ### 3. Serve a UI (any Node/TS UI you like)
 This skill is UI-agnostic — plain HTML/CSS (simplest, zero deps; see the CRM sample), or React, or
 whatever the user asks for. Wire routes that call `startJob`/`updateJob` and read from the store.
@@ -175,7 +182,9 @@ building anything, read the ones whose description matches the task, and prefer 
 docs where the two differ - they describe what *this* tenant has (its services, conventions, systems).
 Prefer the **`anbaric_*` MCP tools** to drive and confirm the cloud: `anbaric_login`, `anbaric_whoami`, `anbaric_deploy`,
 `anbaric_app_status`, `anbaric_jobs_list`, `anbaric_jobs_stats`, `anbaric_app_logs`. Confirm the app is
-live and jobs flow before declaring done.
+live and jobs flow before declaring done. `anbaric_app_settings` and `anbaric_app_configure` read and change
+an app's instance size, address, zero-downtime deploys and public access; size, zero-downtime and public
+change what the tenant pays, so state the price and get the user's agreement before changing them.
 
 **Jobs are paged, not capped.** The platform keeps every job across all apps and state machines;
 `anbaric_jobs_list` (and `anbaric jobs list`, and `GET /api/v2/jobs`) returns one page — 100 by default,

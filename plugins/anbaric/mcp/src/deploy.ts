@@ -3,6 +3,7 @@ import {mkdtemp, readFile, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {AppConfig} from "./platform/AppConfig";
+import {AppSettings, AppSize} from "./platform/AppSettings";
 import {PlatformClient} from "./platform/PlatformClient";
 
 const POLL_INTERVAL_MS = 1000;
@@ -12,10 +13,13 @@ type DeployOutcome = {
     name : string,
     status : string,
     url? : string,
+    size? : AppSize,
+    // Set when the app went live but could not be moved onto the size asked for.
+    sizeError? : string,
     log? : Array<string>,
 };
 
-const deployApp = async (client : PlatformClient, directory : string) : Promise<DeployOutcome> => {
+const deployApp = async (client : PlatformClient, directory : string, size? : AppSize) : Promise<DeployOutcome> => {
     const appDir = resolve(directory);
     const config = await AppConfig.load(appDir);
     if (!config) {
@@ -28,12 +32,22 @@ const deployApp = async (client : PlatformClient, directory : string) : Promise<
 
     const outcome = await awaitLive(client, config.name);
     const live = outcome.status === "running";
+    const resized = live && size ? await resize(client, config.name, size) : undefined;
     return {
         name: config.name,
         status: outcome.status,
         url: live ? `${client.platformUrl}/app/${config.name}` : undefined,
+        ...(resized ?? {}),
         log: outcome.log,
     };
+};
+
+const resize = async (client : PlatformClient, appName : string, size : AppSize) : Promise<{ size? : AppSize, sizeError? : string }> => {
+    try {
+        return { size: (await new AppSettings(client).change(appName, { size })).size };
+    } catch (error) {
+        return { sizeError: `The app is live, but could not be moved to ${size}: ${error instanceof Error ? error.message : error}` };
+    }
 };
 
 const pack = async (appDir : string) : Promise<Buffer> => {

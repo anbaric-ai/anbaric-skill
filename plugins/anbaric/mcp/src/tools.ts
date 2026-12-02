@@ -1,7 +1,8 @@
+import {AppSettings, APP_SIZES, SIZE_NAMES} from "./platform/AppSettings";
 import {PlatformClient} from "./platform/PlatformClient";
 import {actorName, anbaricClient} from "./client";
 import {deployApp} from "./deploy";
-import {UX_GUIDANCE} from "./guidance";
+import {EXTENDED_SERVICES_GUIDANCE, ML_GUIDANCE, UX_GUIDANCE} from "./guidance";
 import {login} from "./login";
 import {invalidateSkillTools} from "./skills";
 import {server} from "./server";
@@ -56,6 +57,27 @@ const tools : Array<Tool> = [
         description: "Read this BEFORE building any human-facing UI for an Anbaric app. Anbaric apps are asynchronous - submitting a form hands work to a state machine rather than completing it - so a UI that neither acknowledges the submission nor follows the job afterwards reads as broken even when it is working. Returns the platform's UX practices: acknowledging an update immediately, polling the job until it settles (at most once per second), surfacing failed jobs, and optional styling guidance.",
         inputSchema: noInput,
         run: async () => UX_GUIDANCE,
+    },
+    {
+        name: "anbaric_extended_services_guidance",
+        description: "Read this BEFORE building anything that reads web pages or calls a language model in an Anbaric app. "
+            + "Anbaric Extended Services give apps hosted in Anbaric Cloud smart web page retrieval (pages and file downloads from sites that refuse plain requests) "
+            + "and LLM completions at a difficulty (easy, medium, hard) with schema-conforming JSON output, with no provider keys or accounts. "
+            + "They only work for apps deployed to Anbaric Cloud. Returns how to use the anbaric-extended-services package and what each call costs in credits.",
+        inputSchema: noInput,
+        run: async () => EXTENDED_SERVICES_GUIDANCE,
+    },
+    {
+        name: "anbaric_ml_guidance",
+        description: "Read this BEFORE building anything that scores, ranks, classifies or chooses with machine learning in an Anbaric app - "
+            + "lead scoring, relevance scoring of articles or documents, prioritising tickets, choosing what to show or send. "
+            + "Returns how to pick a model (structured or text-heavy input; well-labelled or sparse feedback: gradient-boosted trees, a multi-arm bandit, "
+            + "BERT fine-tuned with a classifier or bandit head, or stock BERT with a bandit head), complete train.py and predict.py for each, "
+            + "and the state machine that retrains and promotes a model. Machine learning is part of Anbaric Extended Services and only works for apps hosted in Anbaric Cloud. "
+            + "An app that infers must run on the ml (ML Optimized) or ml_xl instance size: tell the user that small and large are not suitable for ML, "
+            + "say what ML Optimized costs (anbaric_app_settings), and move the app with anbaric_app_configure once they agree.",
+        inputSchema: noInput,
+        run: async () => ML_GUIDANCE,
     },
     {
         name: "anbaric_login",
@@ -113,14 +135,46 @@ const tools : Array<Tool> = [
         run: async (args) => fetchLogs(await anbaricClient(), args.name, args.lines ?? 200),
     },
     {
+        name: "anbaric_app_settings",
+        description: "Read an app's settings - its instance size (small, large, ml, ml_xl), address, and whether it has zero-downtime deploys and is public - "
+            + "with what each paid option costs a month in the tenant's currency (none are quoted to an invoiced tenant). "
+            + "Read this before suggesting a change, so you can tell the developer what it costs.",
+        inputSchema: object({ name: { type: "string", description: "The app name" } }, ["name"]),
+        run: async (args) => {
+            const settings = new AppSettings(await anbaricClient());
+            const [app, prices] = await Promise.all([settings.of(args.name), settings.prices()]);
+            return { ...app, sizeName: SIZE_NAMES[app.size], prices };
+        },
+    },
+    {
+        name: "anbaric_app_configure",
+        description: "Change an app's settings: its instance size, its address (subdomain), zero-downtime deploys and public access. "
+            + "Size, zero-downtime and public CHANGE WHAT THE TENANT PAYS: before calling this, tell the developer the monthly price from anbaric_app_settings and get their agreement. "
+            + "Public opens the app to anyone with its address, without signing in - only on the developer's explicit say-so. "
+            + "Sizes: small suits most apps; large has faster compute and twice the memory; ml (ML Optimized) and ml_xl (ML Optimized XL) are for apps that run machine learning models, "
+            + "and an app that runs a model on small or large will run short of memory. A size change restarts the app once it has finished what it has in hand.",
+        inputSchema: object({
+            name: { type: "string", description: "The app name" },
+            size: { type: "string", enum: APP_SIZES, description: "The instance size" },
+            subdomain: { type: "string", description: "The app's address" },
+            zeroDowntime: { type: "boolean", description: "Bring a new version up beside the old one on deploy" },
+            public: { type: "boolean", description: "Let anyone with the address open the app without signing in" },
+        }, ["name"]),
+        run: async (args) => {
+            const { name, ...change } = args;
+            return new AppSettings(await anbaricClient()).change(name, change);
+        },
+    },
+    {
         name: "anbaric_deploy",
         description: "Package a local Anbaric app directory (its .anbaric/app-config.json supplies name and port), upload it and wait for the build to go live. "
             + "A running version is drained first - it finishes the steps it has in hand, up to five minutes - so a redeploy never loses in-flight work; "
             + "the wait covers that. Returns the final status and URL. The developer must be signed in (anbaric_login).",
         inputSchema: object({
             directory: { type: "string", description: "Path to the app project root (the folder containing .anbaric/app-config.json)" },
+            size: { type: "string", enum: APP_SIZES, description: "Move the app onto this instance size once it is live; a paid change, so agree it with the developer first" },
         }, ["directory"]),
-        run: async (args) => deployApp(await anbaricClient(), args.directory),
+        run: async (args) => deployApp(await anbaricClient(), args.directory, args.size),
     },
     {
         name: "anbaric_state_machines",
