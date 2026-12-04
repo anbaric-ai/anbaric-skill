@@ -147,6 +147,17 @@ const tools : Array<Tool> = [
         },
     },
     {
+        name: "anbaric_price_list",
+        description: "Everything that costs money on this tenant, in its currency, and the allowances it has: each app size by the month and the day, "
+            + "zero-downtime deploys and public apps, seats beyond the free ones, Anbaric Extended Services (the tenant's own daily Free Tier of LLM credits and web reads, "
+            + "how many credits an easy, medium or hard completion takes, and what each credit and web read costs beyond it), and machine learning "
+            + "(training per hour on each class of machine, billed by the minute, and storage per GB a month). "
+            + "An invoiced tenant pays what its agreement says: it is shown its Fair Usage Policy and no prices. "
+            + "Use it to answer what something will cost, or to compare options, before suggesting a change; quote the figures as given.",
+        inputSchema: noInput,
+        run: async () => (await anbaricClient()).get("/billing/prices"),
+    },
+    {
         name: "anbaric_app_configure",
         description: "Change an app's settings: its instance size, its address (subdomain), zero-downtime deploys and public access. "
             + "Size, zero-downtime and public CHANGE WHAT THE TENANT PAYS: before calling this, tell the developer the monthly price from anbaric_app_settings and get their agreement. "

@@ -185,6 +185,9 @@ Prefer the **`anbaric_*` MCP tools** to drive and confirm the cloud: `anbaric_lo
 live and jobs flow before declaring done. `anbaric_app_settings` and `anbaric_app_configure` read and change
 an app's instance size, address, zero-downtime deploys and public access; size, zero-downtime and public
 change what the tenant pays, so state the price and get the user's agreement before changing them.
+`anbaric_price_list` gives every price and allowance on the tenant - app sizes, options, seats, its Extended
+Services Free Tier and what each credit and web read costs beyond it, and ML training and storage - for
+answering what something will cost.
 
 **Jobs are paged, not capped.** The platform keeps every job across all apps and state machines;
 `anbaric_jobs_list` (and `anbaric jobs list`, and `GET /api/v2/jobs`) returns one page — 100 by default,
